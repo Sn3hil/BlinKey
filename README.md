@@ -1,0 +1,35 @@
+# Blinky
+
+A menu bar app that blinks the Caps Lock light when an app has unread notifications. Each rule sets an app, a blink pattern, and when to stop.
+
+## Install
+
+1. Download `Blinky.dmg` from the [latest release](https://github.com/batXwayne/Blinky/releases/latest), open it, and drag Blinky to Applications.
+2. Open Blinky. macOS blocks it the first time, because the app isn't notarized by Apple.
+3. Go to System Settings › Privacy & Security, scroll down, and click **Open Anyway**.
+
+Blinky then appears in the menu bar. Needs macOS 14 or later and an administrator account. It has been tested only on an M1 MacBook Air with macOS 27; the Intel version is untested.
+
+## Build
+
+Needs only the Xcode command line tools (macOS 14 or later):
+
+    ./build.sh
+    open build/Blinky.app
+
+To package a DMG for both Apple silicon and Intel, run `./build.sh --dmg`.
+
+Run the tests (the extra flag is only needed without full Xcode):
+
+    swift test -Xswiftc -plugin-path -Xswiftc /Library/Developer/CommandLineTools/usr/lib/swift/host/plugins/testing
+
+## How it works
+
+- **Light:** sets the `HIDCapsLockLED` property on the built-in keyboard. Caps Lock itself is never toggled, and the light goes back to macOS between bursts and on quit.
+- **Notifications:** reads each watched app's unread count from two places: its Dock badge, and the system log line macOS writes when an app sets its count through the UserNotifications framework (WhatsApp does this). The app must be running, and alerts that don't change the count are not seen. Reading the log needs an administrator account.
+
+Both use private macOS interfaces. macOS shows no permission prompts, but Blinky can't go in the Mac App Store, and a macOS update could break it.
+
+To watch light changes:
+
+    log stream --level debug --predicate 'subsystem == "local.blinky.app"'

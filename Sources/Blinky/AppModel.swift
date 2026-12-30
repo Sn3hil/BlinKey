@@ -1,0 +1,163 @@
+import AppKit
+import BlinkyCore
+import ServiceManagement
+
+@MainActor
+final class AppModel: ObservableObject {
+    @Published var rules: [Rule] { didSet { if rules != oldValue { save(); poll() } } }
+    @Published var isPaused: Bool {
+        didSet { UserDefaults.standard.set(isPaused, forKey: "isPaused"); isPaused ? stop() : play() }
+    }
+    @Published private(set) var badges: [String: String] = [:]
+    @Published private(set) var running: Set<String> = []
+    @Published private(set) var isLit = false
+    @Published private(set) var launchAtLogin = SMAppService.mainApp.status == .enabled
+    @Published var errorMessage: String?
+    /// Lives here rather than in @State, which needs full Xcode to compile with recent SDKs.
+    @Published var selection: UUID?
+
+    let isFirstLaunch: Bool
+    private let light = CapsLockLight()
+    private let reader = BadgeReader()
+    private let logWatcher = BadgeLogWatcher()
+    private var engine = RuleEngine()
+    private var player: Task<Void, Never>?
+    private var timer: Timer?
+    private var activity: NSObjectProtocol?
+
+    init() {
+        let defaults = UserDefaults.standard
+        isPaused = defaults.bool(forKey: "isPaused")
+        if let data = defaults.data(forKey: "rules"), let saved = try? JSONDecoder().decode([Rule].self, from: data) {
+            rules = saved
+            isFirstLaunch = false
+        } else {
+            rules = [Rule(bundleID: "net.whatsapp.WhatsApp", appName: "WhatsApp")]
+            isFirstLaunch = true
+            save()
+        }
+        light.set(.automatic) // Clears anything left behind by a crash.
+
+        // Without this, App Nap would stretch the blink timing while Blinky is in the background.
+        activity = ProcessInfo.processInfo.beginActivity(
+            options: .userInitiatedAllowingIdleSystemSleep, reason: "Watching badges and timing blinks")
+        let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.poll() }
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.light.reconnect() }
+        }
+        logWatcher.onChange = { [weak self] in self?.poll() }
+        logWatcher.start()
+        poll()
+    }
+
+    var problem: String? {
+        if !light.isAvailable { return "Blinky can't find a keyboard with a Caps Lock light it can control." }
+        if !reader.isAvailable { return "This version of macOS doesn't let Blinky read app badges." }
+        return nil
+    }
+
+    func isActive(_ rule: Rule) -> Bool { !isPaused && engine.isActive(rule) }
+
+    func status(of rule: Rule) -> String {
+        guard rule.isEnabled else { return "Off" }
+        guard running.contains(rule.bundleID) else { return "\(rule.appName) isn't open" }
+        guard let badge = badges[rule.bundleID] else { return "Nothing unread" }
+        return Int(badge) == nil ? "Unread" : "\(badge) unread"
+    }
+
+    // MARK: Watching
+
+    private func poll() {
+        let ids = Set(rules.map(\.bundleID))
+        var found: [String: String] = [:]
+        let open = ids.filter { !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty }
+        for id in ids {
+            guard open.contains(id) else { logWatcher.forget(id); continue }
+            if let label = reader.badge(for: id) {
+                found[id] = label
+            } else if let count = logWatcher.counts[id], count > 0 {
+                found[id] = String(count)
+            }
+        }
+        engine.update(badges: found, rules: rules)
+        if found != badges { badges = found }
+        if open != running { running = open }
+        play()
+    }
+
+    // MARK: Blinking
+
+    private func play() {
+        guard !isPaused, player == nil, rules.contains(where: engine.isActive) else { return }
+        player = Task {
+            while !Task.isCancelled, let rule = engine.next(from: rules) {
+                await burst(rule.pattern)
+                try? await Task.sleep(for: .seconds(rule.pattern.pause))
+            }
+            if !Task.isCancelled { player = nil }
+        }
+    }
+
+    private func stop() {
+        player?.cancel()
+        player = nil
+        show(.automatic)
+    }
+
+    /// Plays one burst now, then goes back to whatever the rules call for.
+    func preview(_ pattern: BlinkPattern) {
+        stop()
+        player = Task {
+            await burst(pattern)
+            try? await Task.sleep(for: .seconds(1))
+            if !Task.isCancelled { player = nil; play() }
+        }
+    }
+
+    private func burst(_ pattern: BlinkPattern) async {
+        do {
+            // A short dark gap makes the first blink visible even when Caps Lock is on.
+            show(.off)
+            try await Task.sleep(for: .seconds(pattern.offTime))
+            for _ in 0..<pattern.blinks {
+                show(.on)
+                try await Task.sleep(for: .seconds(pattern.onTime))
+                show(.off)
+                try await Task.sleep(for: .seconds(pattern.offTime))
+            }
+            show(.automatic) // Between bursts the light shows the real Caps Lock state.
+        } catch {} // Cancelled: whoever cancelled has already set the light.
+    }
+
+    private func show(_ state: CapsLockLight.State) {
+        light.set(state)
+        isLit = state == .on
+    }
+
+    func shutDown() {
+        timer?.invalidate()
+        logWatcher.stop()
+        stop()
+    }
+
+    // MARK: Settings
+
+    private func save() {
+        if let data = try? JSONEncoder().encode(rules) { UserDefaults.standard.set(data, forKey: "rules") }
+    }
+
+    func setLaunchAtLogin(_ on: Bool) {
+        do {
+            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+        } catch {
+            errorMessage = "Couldn't change the login setting: \(error.localizedDescription)"
+        }
+        launchAtLogin = SMAppService.mainApp.status == .enabled
+    }
+}
