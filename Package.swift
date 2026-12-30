@@ -2,11 +2,11 @@
 import PackageDescription
 
 let package = Package(
-    name: "Blinky",
+    name: "BlinKey",
     platforms: [.macOS(.v14)],
     targets: [
-        .target(name: "BlinkyCore"),
-        .executableTarget(name: "Blinky", dependencies: ["BlinkyCore"]),
-        .testTarget(name: "BlinkyCoreTests", dependencies: ["BlinkyCore"]),
+        .target(name: "BlinKeyCore"),
+        .executableTarget(name: "BlinKey", dependencies: ["BlinKeyCore"]),
+        .testTarget(name: "BlinKeyCoreTests", dependencies: ["BlinKeyCore"]),
     ]
 )

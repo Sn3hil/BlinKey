@@ -1,4 +1,4 @@
-import BlinkyCore
+import BlinKeyCore
 import Foundation
 
 /// Follows the badge counts that apps set through the UserNotifications framework. Catalyst apps
@@ -44,7 +44,7 @@ final class BadgeLogWatcher {
         }
     }
 
-    /// Finds counts set before Blinky started. Anything seen live in the meantime is newer.
+    /// Finds counts set before BlinKey started. Anything seen live in the meantime is newer.
     private func catchUp() {
         var past: [String: Int] = [:]
         let process = run(["show", "--last", "12h"] + Self.filter) { past[$0.bundleID] = $0.count } onExit: { [weak self] in

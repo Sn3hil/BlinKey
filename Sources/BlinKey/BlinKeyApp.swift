@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct BlinkyApp: App {
+struct BlinKeyApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
 
     var body: some Scene {
@@ -20,7 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var signals: [DispatchSourceSignal] = []
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // Give the light back to macOS even when Blinky is stopped from a terminal.
+        // Give the light back to macOS even when BlinKey is stopped from a terminal.
         for number in [SIGTERM, SIGINT] {
             signal(number, SIG_IGN)
             let source = DispatchSource.makeSignalSource(signal: number, queue: .main)
@@ -41,7 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func showWindow() {
         if window == nil {
             let new = NSWindow(contentViewController: NSHostingController(rootView: RulesView(model: model)))
-            new.title = "Blinky"
+            new.title = "BlinKey"
             new.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
             new.setContentSize(NSSize(width: 720, height: 540))
             new.isReleasedWhenClosed = false
@@ -58,7 +58,7 @@ private struct MenuIcon: View {
 
     var body: some View {
         Image(systemName: model.isLit ? "capslock.fill" : "capslock")
-            .accessibilityLabel("Blinky")
+            .accessibilityLabel("BlinKey")
     }
 }
 
@@ -76,6 +76,6 @@ private struct MenuContent: View {
         Button("Edit Rules…", action: openWindow)
         Toggle("Open at Login", isOn: Binding(get: { model.launchAtLogin }, set: model.setLaunchAtLogin))
         Divider()
-        Button("Quit Blinky") { NSApp.terminate(nil) }.keyboardShortcut("q")
+        Button("Quit BlinKey") { NSApp.terminate(nil) }.keyboardShortcut("q")
     }
 }

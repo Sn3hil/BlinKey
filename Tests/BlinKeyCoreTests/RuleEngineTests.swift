@@ -1,5 +1,5 @@
 import Testing
-@testable import BlinkyCore
+@testable import BlinKeyCore
 
 private let app = "net.whatsapp.WhatsApp"
 

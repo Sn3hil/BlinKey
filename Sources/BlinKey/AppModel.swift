@@ -1,5 +1,5 @@
 import AppKit
-import BlinkyCore
+import BlinKeyCore
 import os
 import ServiceManagement
 
@@ -50,7 +50,7 @@ final class AppModel: ObservableObject {
         defaults.set(true, forKey: "hasFadingDefault")
         light.set(.automatic) // Clears anything left behind by a crash.
 
-        // Without this, App Nap would stretch the blink timing while Blinky is in the background.
+        // Without this, App Nap would stretch the blink timing while BlinKey is in the background.
         activity = ProcessInfo.processInfo.beginActivity(
             options: .userInitiatedAllowingIdleSystemSleep, reason: "Watching badges and timing blinks")
         let timer = Timer(timeInterval: 1, repeats: true) { [weak self] _ in
@@ -69,8 +69,8 @@ final class AppModel: ObservableObject {
     }
 
     var problem: String? {
-        if !light.isAvailable { return "Blinky can't find a keyboard with a Caps Lock light it can control." }
-        if !reader.isAvailable { return "This version of macOS doesn't let Blinky read app badges." }
+        if !light.isAvailable { return "BlinKey can't find a keyboard with a Caps Lock light it can control." }
+        if !reader.isAvailable { return "This version of macOS doesn't let BlinKey read app badges." }
         return nil
     }
 
@@ -131,7 +131,7 @@ final class AppModel: ObservableObject {
 
     private var now: Double { ProcessInfo.processInfo.systemUptime }
 
-    /// Checks Caps Lock only while something is unread, so Blinky is idle the rest of the time.
+    /// Checks Caps Lock only while something is unread, so BlinKey is idle the rest of the time.
     private func watchForDoubleTap() {
         guard tapWatcher == nil else { return }
         tapWatcher = Task {

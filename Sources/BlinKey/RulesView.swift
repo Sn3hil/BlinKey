@@ -1,4 +1,4 @@
-import BlinkyCore
+import BlinKeyCore
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -171,7 +171,7 @@ private struct RuleEditor: View {
                     }
                 }
             } footer: {
-                Text("Blinky watches \(rule.appName)'s unread count, the number on its Dock icon. \(rule.appName) must be open.\n\nDouble-tap Caps Lock to quiet the light until something new arrives.")
+                Text("BlinKey watches \(rule.appName)'s unread count, the number on its Dock icon. \(rule.appName) must be open.\n\nDouble-tap Caps Lock to quiet the light until something new arrives.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Button("Delete Rule", role: .destructive, action: delete)
@@ -194,7 +194,7 @@ private struct RuleEditor: View {
     }
 }
 
-/// A small Caps Lock key whose light mirrors the real one while Blinky is blinking it.
+/// A small Caps Lock key whose light mirrors the real one while BlinKey is blinking it.
 private struct KeyPreview: View {
     let isLit: Bool
 

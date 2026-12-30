@@ -1,4 +1,4 @@
-# Blinky
+# BlinKey
 
 A menu bar app that blinks the Caps Lock light when an app has unread notifications. Each rule sets an app, a blink pattern, and when to stop.
 
@@ -10,18 +10,18 @@ It tries to remind without nagging:
 
 ## Install
 
-1. Download `Blinky.dmg` from the [latest release](https://github.com/batXwayne/BlinKey/releases/latest), open it, and drag Blinky to Applications.
-2. Open Blinky. macOS blocks it the first time, because the app isn't notarized by Apple.
+1. Download `BlinKey.dmg` from the [latest release](https://github.com/batXwayne/BlinKey/releases/latest), open it, and drag BlinKey to Applications.
+2. Open BlinKey. macOS blocks it the first time, because the app isn't notarized by Apple.
 3. Go to System Settings › Privacy & Security, scroll down, and click **Open Anyway**.
 
-Blinky then appears in the menu bar. Needs macOS 14 or later and an administrator account. It has been tested only on an M1 MacBook Air with macOS 27; the Intel version is untested.
+BlinKey then appears in the menu bar. Needs macOS 14 or later and an administrator account. It has been tested only on an M1 MacBook Air with macOS 27; the Intel version is untested.
 
 ## Build
 
 Needs only the Xcode command line tools (macOS 14 or later):
 
     ./build.sh
-    open build/Blinky.app
+    open build/BlinKey.app
 
 To package a DMG for both Apple silicon and Intel, run `./build.sh --dmg`.
 
@@ -36,7 +36,7 @@ Run the tests (the extra flag is only needed without full Xcode):
 
 - **Typing and Caps Lock:** asks macOS how long ago the keyboard and mouse were last used, and whether Caps Lock is on. It never sees which keys you press.
 
-The light and unread counts use private macOS interfaces. macOS shows no permission prompts, but Blinky can't go in the Mac App Store, and a macOS update could break it.
+The light and unread counts use private macOS interfaces. macOS shows no permission prompts, but BlinKey can't go in the Mac App Store, and a macOS update could break it.
 
 To watch light changes:
 
