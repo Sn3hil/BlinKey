@@ -10,7 +10,7 @@ It tries to remind without nagging:
 
 ## Install
 
-1. Download `Blinky.dmg` from the [latest release](https://github.com/batXwayne/Blinky/releases/latest), open it, and drag Blinky to Applications.
+1. Download `Blinky.dmg` from the [latest release](https://github.com/batXwayne/BlinKey/releases/latest), open it, and drag Blinky to Applications.
 2. Open Blinky. macOS blocks it the first time, because the app isn't notarized by Apple.
 3. Go to System Settings › Privacy & Security, scroll down, and click **Open Anyway**.
 
