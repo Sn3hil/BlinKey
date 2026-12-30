@@ -8,6 +8,8 @@ import Foundation
 @MainActor
 final class BadgeLogWatcher {
     private(set) var counts: [String: Int] = [:]
+    /// False until counts from before launch are known. Until then, old messages would look new.
+    private(set) var isCaughtUp = false
     var onChange: () -> Void = {}
 
     private var stream: Process?
@@ -45,11 +47,13 @@ final class BadgeLogWatcher {
     /// Finds counts set before Blinky started. Anything seen live in the meantime is newer.
     private func catchUp() {
         var past: [String: Int] = [:]
-        _ = run(["show", "--last", "12h"] + Self.filter) { past[$0.bundleID] = $0.count } onExit: { [weak self] in
+        let process = run(["show", "--last", "12h"] + Self.filter) { past[$0.bundleID] = $0.count } onExit: { [weak self] in
             guard let self else { return }
             counts.merge(past) { live, _ in live }
+            isCaughtUp = true
             onChange()
         }
+        if process == nil { isCaughtUp = true }
     }
 
     private func run(_ arguments: [String], onLine: @escaping @MainActor (BadgeLogLine) -> Void,

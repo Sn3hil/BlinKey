@@ -161,7 +161,8 @@ private struct RuleEditor: View {
             }
             Section {
                 Picker("Keep blinking", selection: $rule.stopMode) {
-                    Text("Until I read it").tag(StopMode.untilRead)
+                    Text("Less and less until I read it").tag(StopMode.fading)
+                    Text("Steadily until I read it").tag(StopMode.untilRead)
                     Text("A set number of times").tag(StopMode.rounds)
                 }
                 if rule.stopMode == .rounds {
@@ -170,7 +171,7 @@ private struct RuleEditor: View {
                     }
                 }
             } footer: {
-                Text("Blinky watches \(rule.appName)'s unread count, the number on its Dock icon. \(rule.appName) must be open.")
+                Text("Blinky watches \(rule.appName)'s unread count, the number on its Dock icon. \(rule.appName) must be open.\n\nDouble-tap Caps Lock to quiet the light until something new arrives.")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Button("Delete Rule", role: .destructive, action: delete)

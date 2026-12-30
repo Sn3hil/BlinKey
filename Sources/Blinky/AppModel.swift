@@ -1,5 +1,6 @@
 import AppKit
 import BlinkyCore
+import os
 import ServiceManagement
 
 @MainActor
@@ -22,6 +23,9 @@ final class AppModel: ObservableObject {
     private let logWatcher = BadgeLogWatcher()
     private var engine = RuleEngine()
     private var player: Task<Void, Never>?
+    private var tapWatcher: Task<Void, Never>?
+    private var lastMoment = Moment.good
+    private let log = Logger(subsystem: "local.blinky.app", category: "behavior")
     private var timer: Timer?
     private var activity: NSObjectProtocol?
 
@@ -29,13 +33,21 @@ final class AppModel: ObservableObject {
         let defaults = UserDefaults.standard
         isPaused = defaults.bool(forKey: "isPaused")
         if let data = defaults.data(forKey: "rules"), let saved = try? JSONDecoder().decode([Rule].self, from: data) {
-            rules = saved
+            // Version 0.1 repeated steadily by default. Move those rules to the gentler default once.
+            let isUpgrade = !defaults.bool(forKey: "hasFadingDefault")
+            rules = saved.map { rule in
+                var rule = rule
+                if isUpgrade, rule.stopMode == .untilRead { rule.stopMode = .fading }
+                return rule
+            }
             isFirstLaunch = false
+            if isUpgrade { save() }
         } else {
             rules = [Rule(bundleID: "net.whatsapp.WhatsApp", appName: "WhatsApp")]
             isFirstLaunch = true
             save()
         }
+        defaults.set(true, forKey: "hasFadingDefault")
         light.set(.automatic) // Clears anything left behind by a crash.
 
         // Without this, App Nap would stretch the blink timing while Blinky is in the background.
@@ -68,12 +80,14 @@ final class AppModel: ObservableObject {
         guard rule.isEnabled else { return "Off" }
         guard running.contains(rule.bundleID) else { return "\(rule.appName) isn't open" }
         guard let badge = badges[rule.bundleID] else { return "Nothing unread" }
-        return Int(badge) == nil ? "Unread" : "\(badge) unread"
+        let text = Int(badge) == nil ? "Unread" : "\(badge) unread"
+        return engine.isHushed(rule) ? text + ", shushed" : text
     }
 
     // MARK: Watching
 
     private func poll() {
+        guard logWatcher.isCaughtUp else { return }
         let ids = Set(rules.map(\.bundleID))
         var found: [String: String] = [:]
         let open = ids.filter { !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty }
@@ -96,12 +110,50 @@ final class AppModel: ObservableObject {
     private func play() {
         guard !isPaused, player == nil, rules.contains(where: engine.isActive) else { return }
         player = Task {
-            while !Task.isCancelled, let rule = engine.next(from: rules) {
-                await burst(rule.pattern)
-                try? await Task.sleep(for: .seconds(rule.pattern.pause))
+            var wasAway = false
+            while !Task.isCancelled, rules.contains(where: engine.isActive) {
+                let moment = Moment(sinceKeyPress: InputActivity.sinceKeyPress, sinceAnyInput: InputActivity.sinceAnyInput)
+                if moment != lastMoment {
+                    log.debug("moment \(moment.rawValue, privacy: .public)")
+                    lastMoment = moment
+                }
+                if moment == .away { wasAway = true }
+                if moment == .good {
+                    if wasAway { engine.welcomeBack(); wasAway = false }
+                    if let rule = engine.next(from: rules, at: now) { await burst(rule.pattern) }
+                }
+                try? await Task.sleep(for: .seconds(0.2))
             }
             if !Task.isCancelled { player = nil }
         }
+        watchForDoubleTap()
+    }
+
+    private var now: Double { ProcessInfo.processInfo.systemUptime }
+
+    /// Checks Caps Lock only while something is unread, so Blinky is idle the rest of the time.
+    private func watchForDoubleTap() {
+        guard tapWatcher == nil else { return }
+        tapWatcher = Task {
+            var detector = DoubleTapDetector()
+            while !isPaused, rules.contains(where: engine.isActive) {
+                if detector.update(isOn: InputActivity.isCapsLockOn, at: now, sinceKeyPress: InputActivity.sinceKeyPress) {
+                    hush()
+                }
+                try? await Task.sleep(for: .seconds(0.05))
+            }
+            tapWatcher = nil
+        }
+    }
+
+    var canHush: Bool { rules.contains(where: isActive) }
+
+    /// Quiets the light until something new arrives.
+    func hush() {
+        log.debug("hush")
+        objectWillChange.send()
+        engine.hush(rules)
+        stop()
     }
 
     private func stop() {

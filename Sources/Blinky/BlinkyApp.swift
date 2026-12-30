@@ -71,6 +71,7 @@ private struct MenuContent: View {
             Text("\(rule.appName): \(model.status(of: rule))")
         }
         Divider()
+        Button("Shh Until Something New (Double-Tap Caps Lock)", action: model.hush).disabled(!model.canHush)
         Toggle("Pause Blinking", isOn: $model.isPaused)
         Button("Edit Rules…", action: openWindow)
         Toggle("Open at Login", isOn: Binding(get: { model.launchAtLogin }, set: model.setLaunchAtLogin))

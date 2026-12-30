@@ -2,6 +2,12 @@
 
 A menu bar app that blinks the Caps Lock light when an app has unread notifications. Each rule sets an app, a blink pattern, and when to stop.
 
+It tries to remind without nagging:
+
+- **Loses interest:** blinks often at first, then every 10 seconds, every minute, and finally every 5 minutes. Something new perks it up again. Each rule can blink steadily or a set number of times instead.
+- **Takes a hint:** double-tap Caps Lock, or choose Shh in the menu, to quiet it until something new arrives. Press firmly, since macOS ignores very quick Caps Lock presses.
+- **Waits for a good moment:** holds off while you type. After 5 minutes without keyboard or mouse use, it waits until you're back.
+
 ## Install
 
 1. Download `Blinky.dmg` from the [latest release](https://github.com/batXwayne/Blinky/releases/latest), open it, and drag Blinky to Applications.
@@ -28,7 +34,9 @@ Run the tests (the extra flag is only needed without full Xcode):
 - **Light:** sets the `HIDCapsLockLED` property on the built-in keyboard. Caps Lock itself is never toggled, and the light goes back to macOS between bursts and on quit.
 - **Notifications:** reads each watched app's unread count from two places: its Dock badge, and the system log line macOS writes when an app sets its count through the UserNotifications framework (WhatsApp does this). The app must be running, and alerts that don't change the count are not seen. Reading the log needs an administrator account.
 
-Both use private macOS interfaces. macOS shows no permission prompts, but Blinky can't go in the Mac App Store, and a macOS update could break it.
+- **Typing and Caps Lock:** asks macOS how long ago the keyboard and mouse were last used, and whether Caps Lock is on. It never sees which keys you press.
+
+The light and unread counts use private macOS interfaces. macOS shows no permission prompts, but Blinky can't go in the Mac App Store, and a macOS update could break it.
 
 To watch light changes:
 

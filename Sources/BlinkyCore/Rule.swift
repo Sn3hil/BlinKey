@@ -16,10 +16,15 @@ public struct BlinkPattern: Codable, Equatable, Sendable {
         self.offTime = offTime
         self.pause = pause
     }
+
+    /// Seconds one burst takes, including the short dark gap before the first blink.
+    public var duration: Double { offTime + Double(blinks) * (onTime + offTime) }
 }
 
 public enum StopMode: String, Codable, CaseIterable, Sendable {
-    /// Keep repeating while the app shows an unread badge.
+    /// Repeat while the app shows an unread badge, less and less often.
+    case fading
+    /// Repeat steadily while the app shows an unread badge.
     case untilRead
     /// Play a fixed number of bursts each time something new arrives.
     case rounds
@@ -35,7 +40,7 @@ public struct Rule: Codable, Identifiable, Equatable, Sendable {
     public var isEnabled: Bool
 
     public init(id: UUID = UUID(), bundleID: String, appName: String, pattern: BlinkPattern = .init(),
-                stopMode: StopMode = .untilRead, rounds: Int = 3, isEnabled: Bool = true) {
+                stopMode: StopMode = .fading, rounds: Int = 3, isEnabled: Bool = true) {
         self.id = id
         self.bundleID = bundleID
         self.appName = appName
